@@ -5,7 +5,7 @@ One round, for each claim the verifier rejected:
     sub-query (LLM) -> retrieve -> rewrite the claim (LLM) -> verify again
 
 Supported claims are never touched. A claim is dropped when the rewrite finds
-nothing (NONE) or when it is still unsupported after config.MAX_ROUNDS rounds.
+nothing (NONE) or when it is still unsupported after config.REPAIR_MAX_ROUNDS rounds.
 New passages are appended, so a citation [n] keeps meaning passages[n-1].
 """
 import re
@@ -109,7 +109,7 @@ def rebuild_answer(answer: str, claims: list) -> str:
 
 class Repairer:
     def __init__(self, generator, retriever, checker,
-                 max_rounds: int = config.MAX_ROUNDS):
+                 max_rounds: int = config.REPAIR_MAX_ROUNDS):
         self._gen = generator              # the loaded Qwen, shared with Phase 2
         self._retriever = retriever
         self._checker = checker            # ClaimChecker from Phase 2
@@ -122,7 +122,7 @@ class Repairer:
                 f"Already tried: {tried}\n"
                 f"Query:")
         raw = self._gen.chat(_SUBQUERY_SYSTEM, user,
-                             max_new_tokens=config.SUBQUERY_MAX_TOKENS)
+                             max_new_tokens=config.CLAIM_SUBQUERY_MAX_TOKENS)
         return parse_subquery(raw, fallback=claim["text"])
 
     def _rewrite(self, question: str, claim: dict, passages: list, shown: list):
@@ -134,7 +134,7 @@ class Repairer:
                 f"Passages:\n{block}\n\n"
                 f"Fixed claim:")
         raw = self._gen.chat(_REWRITE_SYSTEM, user,
-                             max_new_tokens=config.REWRITE_MAX_TOKENS)
+                             max_new_tokens=config.CLAIM_REWRITE_MAX_TOKENS)
         return parse_rewrite(raw, shown)
 
     def repair(self, question: str, answer: str, passages: list, claims: list) -> dict:

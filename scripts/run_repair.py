@@ -25,7 +25,7 @@ from factcheck_rag import config
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--verifier", choices=["nli", "judge"], default=config.VERIFIER)
-    ap.add_argument("--max-rounds", type=int, default=config.MAX_ROUNDS)
+    ap.add_argument("--max-rounds", type=int, default=config.REPAIR_MAX_ROUNDS)
     ap.add_argument("--input", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--limit", type=int, default=None)
