@@ -66,8 +66,8 @@ FactCheck_RAG/
 │   ├── retrieval/              # indexer.py, retriever.py                    (Phase 1)
 │   ├── generation/             # generator.py                                (Phase 1)
 │   ├── verification/           # decomposer.py, verifier.py, factchecker.py  (Phase 2)
-│   └── repair/                 # subquery.py, rewriter.py, loop.py           (Phase 3)
-├── scripts/                    # what you run: build_index, run_baseline, run_verify, run_factcheck
+│   └── repair/                 # subquery.py, rewriter.py, loop.py; repairer.py (Phase 3)
+├── scripts/                    # what you run: build_index, run_baseline, run_verify, run_factcheck, run_repair
 ├── tests/                      # unit tests, no GPU needed
 ├── notebooks/
 │   └── colab_runner.ipynb      # runs everything on Colab
@@ -79,7 +79,7 @@ FactCheck_RAG/
 scripts and are not in git. A new folder is added to `factcheck_rag/` when
 its phase starts (e.g. `evaluation/` for Phase 4).
 
-Run the unit tests (no GPU needed): `python tests/test_text_parsing.py` and `python tests/test_repair_loop.py`
+Run the unit tests (no GPU needed): `python tests/test_text_parsing.py`, `python tests/test_repair_loop.py` and `python tests/test_repair.py`
 
 **On Colab:** open `notebooks/colab_runner.ipynb` (*File → Upload notebook* or *Open from GitHub*). It clones this repo, links `data/` and `outputs/` to `MyDrive/factcheck_rag/` so the index and results persist, and runs every step.
 
@@ -322,6 +322,47 @@ Standard RAG alone takes ~6 s per question.
   measures this with Str-EM.
 - Known limitation: the decomposer still returns no claim for some
   sentences (e.g. the Congress answer); checked by hand in Phase 5.
+
+### Alternative: claim-level repair (`repairer.py`)
+
+A second loop, kept to compare with the sentence-level one above. It repairs
+each unsupported claim on its own instead of rewriting the whole sentence.
+
+```
+factcheck_rag/repair/repairer.py   # Repairer: sub-query -> retrieve -> rewrite -> verify, max T rounds
+scripts/run_repair.py              # repair the answers checked by run_verify.py
+tests/test_repair.py               # GPU-free tests with a fake LLM, retriever and verifier
+```
+
+```
+For each round r = 1 .. T (T = config.REPAIR_MAX_ROUNDS = 3):
+    for each claim still unsupported:
+        Qwen writes one short sub-query for that claim
+          (it sees the queries already tried for it, so it does not repeat them)
+        Retrieve top-5 passages; new ones are appended to the answer's passage
+          list, so [n] keeps meaning passages[n-1]
+        Qwen rewrites ONLY that claim from those passages:
+          unchanged if they state it, corrected if they state another fact,
+          NONE if they say nothing -> claim dropped
+        Verify the rewritten claim against the passages it cites
+    stop early when no claim is left to repair
+
+Claims still unsupported after round T are dropped.
+Final answer: sentences whose claims were all supported are kept word for
+word; any other sentence is replaced by its surviving claims, each with its
+own citations.
+```
+
+```bash
+python scripts/run_repair.py --verifier nli                 # -> outputs/repaired_nli_T3.jsonl
+python scripts/run_repair.py --verifier nli --max-rounds 1  # rounds ablation
+```
+
+Trade-off: sentence-level reads more naturally and needs fewer LLM calls;
+claim-level never touches a fact that was already supported. The loop only
+keeps claims its verifier accepted, so measure its claim precision with the
+other verifier, the ALCE citation metrics or the manual check, and report
+`n_dropped` next to it. No GPU run yet.
 
 ---
 

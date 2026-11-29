@@ -46,3 +46,6 @@ REPAIR_TOP_K        = 3          # passages retrieved per sub-query
 SUBQUERY_MAX_TOKENS = 32
 REWRITE_MAX_TOKENS  = 200
 REWRITE_MAX_EVIDENCE = 8         # max passages shown to the rewriter for one sentence
+# claim-level loop (repairer.py) shares REPAIR_MAX_ROUNDS
+CLAIM_SUBQUERY_MAX_TOKENS = 40   # one short search query
+CLAIM_REWRITE_MAX_TOKENS  = 128  # one rewritten claim with its citations
