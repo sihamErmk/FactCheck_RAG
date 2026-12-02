@@ -28,10 +28,14 @@ def load_jsonl(path: str, limit: int = None) -> list:
     return rows[:limit] if limit else rows
 
 
-def eval_rows(rows: list, verifier) -> dict:
+def eval_rows(rows: list, verifier, label: str = "") -> dict:
     str_em = score_dataset(rows)
 
-    cite_scores = [cite_answer(r["answer"], r["passages"], verifier) for r in rows]
+    cite_scores = []
+    for i, r in enumerate(rows, 1):
+        cite_scores.append(cite_answer(r["answer"], r["passages"], verifier))
+        if i % 10 == 0 or i == len(rows):
+            print(f"  {label} citation {i}/{len(rows)}", flush=True)
     cit_rec  = round(mean(s["citation_recall"]    for s in cite_scores), 4)
     cit_prec = round(mean(s["citation_precision"] for s in cite_scores), 4)
 
@@ -90,10 +94,10 @@ def main():
     verifier = build_verifier("nli")   # always NLI for citation metrics
 
     print("Evaluating baseline ...")
-    b_scores = eval_rows(baseline_rows, verifier)
+    b_scores = eval_rows(baseline_rows, verifier, "baseline")
 
     print("Evaluating FactCheck-RAG ...")
-    f_scores = eval_rows(fc_rows, verifier)
+    f_scores = eval_rows(fc_rows, verifier, "factcheck")
 
     print_table(b_scores, f_scores, args.verifier)
 
