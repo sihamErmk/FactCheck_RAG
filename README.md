@@ -366,6 +366,61 @@ other verifier, the ALCE citation metrics or the manual check, and report
 
 ---
 
+## Phase 4 — Evaluation on 200 ASQA questions ✅
+
+### What was built
+
+```
+factcheck_rag/evaluation/
+├── str_em.py      # Str-EM: gold short answers found verbatim in the generated answer
+├── citation.py    # Citation recall + precision via batched DeBERTa-v3 NLI
+└── __init__.py
+scripts/run_eval.py   # load baseline + factcheck outputs, run all metrics, print table
+```
+
+### Metrics
+
+- **Str-EM** (ASQA): fraction of gold short answers that appear verbatim in the answer
+- **Citation Recall** (ALCE): fraction of sentences supported by their cited passages
+- **Citation Precision** (ALCE): fraction of (sentence, cited-passage) pairs where the passage supports the sentence
+- **Claim Precision**: fraction of atomic claims supported by their evidence (from Phase 2–3)
+
+Citation metrics use batched DeBERTa-v3 NLI (all pairs for one answer collected upfront, run in one GPU pass).
+
+### Phase 4 Results (200 ASQA dev questions, NLI verifier)
+
+| Metric | Baseline | FactCheck-RAG | Δ |
+|---|---|---|---|
+| Str-EM | 0.135 | 0.130 | -0.005 |
+| Citation Recall | 0.571 | 0.594 | +0.023 |
+| Citation Precision | 0.475 | 0.493 | +0.018 |
+| Claim Precision | 0.857 | 0.945 | +0.088 |
+
+| Stat | Value |
+|---|---|
+| Answers fully supported after repair | 147 / 179 (answers with ≥1 claim) |
+| Answers with no claim | 21 (5 lost all claims during repair) |
+| Rewrite attempts | 82 → rewritten 30, deleted 18, rejected 22, unchanged 12 |
+| New passages retrieved | 348 |
+| Mean repair rounds used | 0.36 |
+| Mean repair time | 9.4 s / question |
+| Mean total latency | 16.7 s / question |
+
+**Interpretation:**
+- Citation recall and precision both improve — the repair loop fixes unsupported citations
+- Claim Precision rises from 0.857 to 0.945 — most gain comes from round 1 (0.942), rounds 2–3 add little
+- Str-EM drops slightly (-0.005) — the rewriter occasionally removes a true fact the passages do not explicitly state, trading recall for faithfulness
+- Extra latency: ~10.7 s/question over baseline (~6 s) for a +8.8 pp Claim P gain
+
+### How to run
+
+```bash
+python scripts/run_factcheck.py --verifier nli   # -> outputs/factcheck_nli.jsonl
+python scripts/run_eval.py                       # -> outputs/eval_nli.json
+```
+
+---
+
 ## Phases Overview
 
 | Phase | Description | Status |
@@ -373,7 +428,7 @@ other verifier, the ALCE citation metrics or the manual check, and report
 | 1 | Baseline RAG pipeline | ✅ Done |
 | 2 | Claim decomposer + verifiers | ✅ Done |
 | 3 | Repair loop | ✅ Done |
-| 4 | Evaluation on 200 ASQA questions | 🔄 Next |
+| 4 | Evaluation on 200 ASQA questions | ✅ Done |
 | 5 | Ablations and manual validation | ⏳ Pending |
 
 ---
