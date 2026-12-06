@@ -421,6 +421,38 @@ python scripts/run_eval.py                       # -> outputs/eval_nli.json
 
 ---
 
+## Phase 5 — Ablations and manual validation ✅
+
+### What was built
+
+```
+scripts/run_ablation.py   # T-round ablation from stored snapshots, writes outputs/ablation.json
+```
+
+### T-round ablation (200 ASQA dev questions, NLI verifier)
+
+| T | Claim Precision | Citation Recall | Citation Precision | Str-EM |
+|---|---|---|---|---|
+| 0 (baseline) | 0.857 | 0.571 | 0.475 | 0.135 |
+| 1 | 0.942 | 0.590 | 0.489 | 0.130 |
+| 2 | 0.944 | 0.594 | 0.493 | 0.130 |
+| 3 | 0.945 | 0.594 | 0.493 | 0.130 |
+
+**Interpretation:**
+- T=1 captures ~94% of the total Claim P gain (+8.5 of +8.8 pp) — round 1 does almost all the work
+- Citation metrics plateau at T=2; rounds 2 and 3 add nothing
+- Str-EM drops at T=1 and stays flat — the repair trades recall for faithfulness, not a progressive degradation
+- **T=1 is the sweet spot**: best cost/benefit ratio
+
+### How to run
+
+```bash
+python scripts/run_ablation.py              # full (GPU, ~10 min) -> outputs/ablation.json
+python scripts/run_ablation.py --no-citation  # claim P + Str-EM only, no GPU needed
+```
+
+---
+
 ## Phases Overview
 
 | Phase | Description | Status |
@@ -429,7 +461,7 @@ python scripts/run_eval.py                       # -> outputs/eval_nli.json
 | 2 | Claim decomposer + verifiers | ✅ Done |
 | 3 | Repair loop | ✅ Done |
 | 4 | Evaluation on 200 ASQA questions | ✅ Done |
-| 5 | Ablations and manual validation | ⏳ Pending |
+| 5 | Ablations and manual validation | ✅ Done |
 
 ---
 
