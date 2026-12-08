@@ -451,6 +451,17 @@ python scripts/run_ablation.py              # full (GPU, ~10 min) -> outputs/abl
 python scripts/run_ablation.py --no-citation  # claim P + Str-EM only, no GPU needed
 ```
 
+### Manual validation (50 claims)
+
+Samples 50 claims across three strata — NLI/judge disagreements, unsupported, and supported — and writes a CSV pre-filled with the automated verdicts, ready for hand-labeling.
+
+```bash
+python scripts/run_manual_check.py   # -> outputs/manual_check.csv
+```
+
+Columns: `id`, `question`, `claim`, `evidence`, `nli_verdict`, `nli_score`, `judge_verdict`, `human_verdict` (blank), `notes` (blank).  
+Open the CSV, fill in `human_verdict` (SUPPORTED / UNSUPPORTED) and `notes` for each row.
+
 ---
 
 ## Phases Overview
