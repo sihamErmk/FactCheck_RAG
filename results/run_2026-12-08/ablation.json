@@ -1,0 +1,34 @@
+{
+  "n": 200,
+  "max_rounds": 3,
+  "results": {
+    "0": {
+      "str_em": 0.13,
+      "claim_precision": 0.8418,
+      "latency_s": 7.62,
+      "citation_recall": 0.5782,
+      "citation_precision": 0.4873
+    },
+    "1": {
+      "str_em": 0.125,
+      "claim_precision": 0.9406,
+      "latency_s": 17.23,
+      "citation_recall": 0.6047,
+      "citation_precision": 0.511
+    },
+    "2": {
+      "str_em": 0.125,
+      "claim_precision": 0.9464,
+      "latency_s": 17.7,
+      "citation_recall": 0.6075,
+      "citation_precision": 0.5118
+    },
+    "3": {
+      "str_em": 0.125,
+      "claim_precision": 0.9472,
+      "latency_s": 17.76,
+      "citation_recall": 0.6085,
+      "citation_precision": 0.5116
+    }
+  }
+}

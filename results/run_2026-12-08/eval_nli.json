@@ -1,0 +1,17 @@
+{
+  "baseline": {
+    "n": 200,
+    "str_em": 0.13,
+    "citation_recall": 0.5782,
+    "citation_precision": 0.4873,
+    "claim_precision": null
+  },
+  "factcheck": {
+    "n": 200,
+    "str_em": 0.125,
+    "citation_recall": 0.6085,
+    "citation_precision": 0.5116,
+    "claim_precision": 0.9472
+  },
+  "verifier": "nli"
+}
