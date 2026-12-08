@@ -96,6 +96,10 @@ def main():
     with open(out, encoding="utf-8") as f:
         rows = [json.loads(l) for l in f if l.strip()]
     summarize(rows, args.max_rounds)
+    import torch
+    if torch.cuda.is_available():  # generator + retriever + verifier all loaded: the pipeline's peak
+        print(f"Peak GPU memory        : {torch.cuda.max_memory_reserved() / 2**30:.1f} GB reserved "
+              f"({torch.cuda.max_memory_allocated() / 2**30:.1f} GB allocated)")
     print(f"Saved to {out}")
 
 
