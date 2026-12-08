@@ -79,7 +79,7 @@ FactCheck_RAG/
 scripts and are not in git. A new folder is added to `factcheck_rag/` when
 its phase starts (e.g. `evaluation/` for Phase 4).
 
-Run the unit tests (no GPU needed): `python tests/test_text_parsing.py`, `python tests/test_repair_loop.py` and `python tests/test_repair.py`
+Run the unit tests (no GPU needed): `python tests/test_text_parsing.py`, `python tests/test_repair_loop.py`, `python tests/test_repair.py` and `python tests/test_ablation.py`
 
 **On Colab:** open `notebooks/colab_runner.ipynb` (*File → Upload notebook* or *Open from GitHub*). It clones this repo, links `data/` and `outputs/` to `MyDrive/factcheck_rag/` so the index and results persist, and runs every step.
 
@@ -426,7 +426,7 @@ python scripts/run_eval.py                       # -> outputs/eval_nli.json
 ### What was built
 
 ```
-scripts/run_ablation.py   # T-round ablation from stored snapshots, writes outputs/ablation.json
+scripts/run_ablation.py   # T-round ablation from stored snapshots, writes outputs/ablation.json (metrics + latency per T)
 ```
 
 ### T-round ablation (200 ASQA dev questions, NLI verifier)
@@ -448,7 +448,7 @@ scripts/run_ablation.py   # T-round ablation from stored snapshots, writes outpu
 
 ```bash
 python scripts/run_ablation.py              # full (GPU, ~10 min) -> outputs/ablation.json
-python scripts/run_ablation.py --no-citation  # claim P + Str-EM only, no GPU needed
+python scripts/run_ablation.py --no-citation  # claim P + Str-EM + latency only, no GPU needed
 ```
 
 ### Manual validation (50 claims)

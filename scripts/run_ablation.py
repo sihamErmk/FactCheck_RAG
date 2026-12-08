@@ -4,6 +4,8 @@ Claim Precision at each T is read directly from the per-round snapshots
 already stored in factcheck_nli.jsonl (no GPU needed for that column).
 Citation Recall, Citation Precision and Str-EM at T=1/2 are computed from
 the snapshot answer texts, so the NLI verifier is loaded once.
+Latency at each T is read from the per-round elapsed_s, so it is measured,
+not estimated: T=0 is standard RAG, T>=1 adds the check and repair rounds.
 
     python scripts/run_ablation.py                  # uses outputs/factcheck_nli.jsonl
     python scripts/run_ablation.py --limit 20       # first 20 questions only
@@ -17,7 +19,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from statistics import mean
 from factcheck_rag import config
 from factcheck_rag.evaluation.str_em import score_answer as str_em_answer
-from factcheck_rag.evaluation.citation import score_answer as cite_answer
 
 
 def load_jsonl(path, limit=None):
@@ -30,6 +31,14 @@ def snapshot_at(row, t):
     """Return the snapshot closest to round t (last snapshot if t > n_rounds)."""
     snaps = row["snapshots"]
     return snaps[min(t, len(snaps) - 1)]
+
+
+def latency_at(row, t):
+    """Seconds per question when the loop is capped at T=t rounds."""
+    if t == 0:
+        return row["baseline_latency_s"]          # standard RAG: no check, no repair
+    # elapsed_s counts from the start of the repair, so it includes the round-0 check
+    return row["baseline_latency_s"] + snapshot_at(row, t)["elapsed_s"]
 
 
 def eval_at_t(rows, t, verifier, baseline_rows=None):
@@ -52,10 +61,13 @@ def eval_at_t(rows, t, verifier, baseline_rows=None):
 
     cp_vals = [r["claim_precision"] for r in synth if r["claim_precision"] is not None]
     claim_p = round(mean(cp_vals), 4) if cp_vals else None
+    latency = round(mean(latency_at(row, t) for row in rows), 2)
 
     if verifier is None:
-        return {"str_em": str_em, "claim_precision": claim_p,
+        return {"str_em": str_em, "claim_precision": claim_p, "latency_s": latency,
                 "citation_recall": None, "citation_precision": None}
+
+    from factcheck_rag.evaluation.citation import score_answer as cite_answer  # needs torch
 
     cite_scores = []
     for i, r in enumerate(synth, 1):
@@ -66,13 +78,14 @@ def eval_at_t(rows, t, verifier, baseline_rows=None):
     return {
         "str_em":             str_em,
         "claim_precision":    claim_p,
+        "latency_s":          latency,
         "citation_recall":    round(mean(s["citation_recall"]    for s in cite_scores), 4),
         "citation_precision": round(mean(s["citation_precision"] for s in cite_scores), 4),
     }
 
 
 def print_table(results, max_rounds):
-    metrics = ["claim_precision", "citation_recall", "citation_precision", "str_em"]
+    metrics = ["claim_precision", "citation_recall", "citation_precision", "str_em", "latency_s"]
     col = 22
     header = f"{'T':<4}" + "".join(f"{m:>20}" for m in metrics)
     print("\n" + header)
